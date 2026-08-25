@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ForaPay — Processing Platform</title>
+<meta name="description" content="ForaPay processing platform">
+<style>
+:root{
+  --bg:#07100d; --panel:#0c1713; --panel2:#101e19; --line:#1d3029;
+  --text:#f2f7f4; --muted:#8fa49a; --mint:#52e3ae; --mint2:#2dbb8c;
+  --danger:#ff6f79; --warning:#f2c66d; --shadow:0 20px 60px rgba(0,0,0,.28);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 20% 0%,#10271f 0,#07100d 40%,#050b09 100%);color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.container{width:min(1180px,calc(100% - 32px));margin:auto}
+.auth{min-height:100vh;display:grid;place-items:center;padding:24px}
+.auth-card{width:min(440px,100%);background:rgba(12,23,19,.94);border:1px solid var(--line);border-radius:24px;padding:30px;box-shadow:var(--shadow)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:23px;letter-spacing:-.5px}
+.logo-mark{width:34px;height:34px;border-radius:10px;background:var(--mint);color:#06110d;display:grid;place-items:center;font-weight:900}
+.auth-title{font-size:28px;margin:28px 0 8px}
+.muted{color:var(--muted)}
+.field{margin:15px 0}
+.field label{display:block;color:#b9c8c1;font-size:13px;margin-bottom:7px}
+.field input,.field select{width:100%;border:1px solid var(--line);background:#09130f;color:var(--text);border-radius:12px;padding:13px 14px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--mint)}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;transition:.15s}
+.btn-primary{background:var(--mint);color:#06110d;width:100%}
+.btn-primary:hover{background:#70edc0}
+.btn-secondary{background:#13241e;color:var(--text);border:1px solid var(--line)}
+.btn-danger{background:rgba(255,111,121,.1);color:#ff9da3;border:1px solid rgba(255,111,121,.25)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.auth-switch{text-align:center;margin-top:18px;color:var(--muted);font-size:14px}
+.link{color:var(--mint);cursor:pointer}
+.error{background:rgba(255,111,121,.08);border:1px solid rgba(255,111,121,.25);color:#ff9da3;border-radius:10px;padding:10px 12px;font-size:13px;margin:12px 0;display:none}
+.success{background:rgba(82,227,174,.08);border:1px solid rgba(82,227,174,.25);color:#8af0cb;border-radius:10px;padding:10px 12px;font-size:13px;margin:12px 0;display:none}
+
+.app{min-height:100vh}
+.topbar{position:sticky;top:0;z-index:10;background:rgba(7,16,13,.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.topbar-inner{height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.user-chip{display:flex;align-items:center;gap:12px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#16372c;color:var(--mint);display:grid;place-items:center;font-weight:800}
+.user-name{font-size:14px;font-weight:700}
+.user-email{font-size:11px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:24px;padding:24px 0 100px}
+.sidebar{position:sticky;top:92px;height:max-content;background:rgba(12,23,19,.7);border:1px solid var(--line);border-radius:18px;padding:10px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:11px;background:transparent;border:0;color:var(--muted);padding:12px;border-radius:11px;text-align:left;margin:2px 0}
+.nav-btn:hover,.nav-btn.active{background:#13241e;color:var(--text)}
+.nav-btn.active{box-shadow:inset 3px 0 var(--mint)}
+.content{min-width:0}
+.page{display:none}.page.active{display:block}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+.page-title{font-size:27px;margin:0 0 6px;letter-spacing:-.6px}.page-sub{margin:0;color:var(--muted);font-size:14px}
+.grid{display:grid;gap:16px}.grid-4{grid-template-columns:repeat(4,1fr)}.grid-3{grid-template-columns:repeat(3,1fr)}.grid-2{grid-template-columns:repeat(2,1fr)}
+.card{background:rgba(12,23,19,.86);border:1px solid var(--line);border-radius:18px;padding:18px}
+.stat-label{font-size:12px;color:var(--muted);margin-bottom:9px}.stat-value{font-size:27px;font-weight:800}.stat-note{font-size:12px;color:var(--muted);margin-top:7px}
+.card-title{font-size:15px;font-weight:800;margin:0 0 14px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.actions .btn{width:auto}
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:700}
+.badge-green{background:rgba(82,227,174,.1);color:var(--mint)}
+.badge-yellow{background:rgba(242,198,109,.1);color:var(--warning)}
+.badge-red{background:rgba(255,111,121,.1);color:#ff9da3}
+.table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse;font-size:13px}.table th,.table td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.table th{color:var(--muted);font-weight:600}
+.empty{padding:32px;text-align:center;color:var(--muted)}
+.requisite{display:flex;justify-content:space-between;gap:16px;align-items:center;border:1px solid var(--line);background:#0a1511;border-radius:14px;padding:14px;margin-bottom:10px}
+.requisite-main{min-width:0}.requisite-type{font-size:11px;color:var(--mint);text-transform:uppercase;letter-spacing:.06em}.requisite-number{font-weight:800;margin-top:4px;word-break:break-all}.requisite-name{font-size:12px;color:var(--muted);margin-top:4px}
+.kpi{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.kpi:last-child{border-bottom:0}.kpi span:first-child{color:var(--muted)}
+.tabs{display:flex;gap:6px;background:#09130f;border:1px solid var(--line);padding:5px;border-radius:12px;width:max-content;max-width:100%;overflow:auto}.tab{border:0;background:transparent;color:var(--muted);padding:8px 12px;border-radius:8px;white-space:nowrap}.tab.active{background:#173127;color:var(--text)}
+.form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.notice{border-left:3px solid var(--mint);background:#0d1d17;padding:13px 15px;border-radius:0 10px 10px 0;color:#b9c8c1;font-size:13px;line-height:1.5}
+.bottom{display:none}
+.loader{position:fixed;inset:0;background:#07100d;display:grid;place-items:center;z-index:100}.loader-box{text-align:center;color:var(--muted)}.spinner{width:34px;height:34px;border:3px solid #173128;border-top-color:var(--mint);border-radius:50%;animation:spin .8s linear infinite;margin:auto auto 12px}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.grid-4{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.sidebar{display:none}.bottom{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;background:rgba(7,16,13,.95);border-top:1px solid var(--line);padding:7px;gap:4px;justify-content:space-around}.bottom button{border:0;background:transparent;color:var(--muted);font-size:11px;padding:7px 8px;border-radius:9px}.bottom button.active{background:#13241e;color:var(--mint)}}
+@media(max-width:620px){.container{width:min(100% - 20px,1180px)}.grid-4,.grid-3,.grid-2{grid-template-columns:1fr}.topbar-inner{height:60px}.user-email{display:none}.page-title{font-size:23px}.card{padding:15px}.requisite{align-items:flex-start;flex-direction:column}.actions{width:100%}.actions .btn{flex:1}}
+
+.form-card{
+  background:linear-gradient(145deg,rgba(16,30,25,.96),rgba(8,18,14,.96));
+  box-shadow:0 18px 50px rgba(0,0,0,.22)
+}
+.step-badge{
+  display:inline-flex;padding:7px 10px;border-radius:999px;
+  background:rgba(82,227,174,.09);border:1px solid rgba(82,227,174,.18);
+  color:var(--mint);font-size:10px;font-weight:800;letter-spacing:.12em;margin-bottom:15px
+}
+.limits-panel{
+  margin-top:22px;padding:18px;border:1px solid var(--line);
+  border-radius:16px;background:rgba(7,16,13,.55)
+}
+.field-hint{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.wallet-address{
+  font-size:18px;font-weight:800;line-height:1.45;word-break:break-all;
+  padding:16px;border:1px solid rgba(82,227,174,.22);
+  background:#07120e;border-radius:14px;color:var(--mint);margin-bottom:12px
+}
+.copy-address{width:auto!important}
+.deposit-card .btn-primary{margin-top:10px}
+.rate-list{display:grid;gap:4px;font-size:12px;line-height:1.25}
+.rate-list div{display:flex;justify-content:space-between;gap:10px}
+.rate-list b{color:var(--mint)}
+
+</style>
+</head>
+<body>
+
+<div id="loader" class="loader"><div class="loader-box"><div class="spinner"></div>Подключение к ForaPay…</div></div>
+
+<section id="auth" class="auth hidden">
+  <div class="auth-card">
+    <div class="logo"><div class="logo-mark">F</div>ForaPay</div>
+
+    <div id="login-box">
+      <h1 class="auth-title">Вход</h1>
+      <p class="muted">Войдите в процессинговый кабинет.</p>
+      <div id="login-error" class="error"></div>
+      <div class="field"><label>Логин</label><input id="login-username" autocomplete="username"></div>
+      <div class="field"><label>Пароль</label><input id="login-password" type="password" autocomplete="current-password"></div>
+      <button class="btn btn-primary" id="login-btn">Войти</button>
+      <div class="auth-switch">Нет аккаунта? <span class="link" id="show-register">Создать аккаунт</span></div>
+    </div>
+
+    <div id="register-box" class="hidden">
+      <h1 class="auth-title">Регистрация</h1>
+      <p class="muted">Создайте новый процессинговый кабинет.</p>
+      <div id="register-error" class="error"></div>
+      <div class="field"><label>Логин</label><input id="reg-username" autocomplete="username"></div>
+      <div class="field"><label>Пароль</label><input id="reg-password" type="password" autocomplete="new-password"></div>
+      <div class="field"><label>Повторите пароль</label><input id="reg-password2" type="password" autocomplete="new-password"></div>
+      <button class="btn btn-primary" id="register-btn">Создать аккаунт</button>
+      <div class="auth-switch">Уже есть аккаунт? <span class="link" id="show-login">Войти</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="app" class="app hidden">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="logo"><div class="logo-mark">F</div>ForaPay</div>
+      <div class="user-chip">
+        <div class="avatar" id="avatar">U</div>
+        <div><div class="user-name" id="top-username">—</div><div class="user-email" id="top-email">—</div></div>
+        <button class="btn btn-secondary" id="logout-btn">Выйти</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <aside class="sidebar">
+      <button class="nav-btn active" data-page="dashboard">⌂ <span>Главная</span></button>
+      <button class="nav-btn" data-page="transactions">⇄ <span>Операции</span></button>
+      <button class="nav-btn" data-page="requisites">▣ <span>Реквизиты</span></button>
+      <button class="nav-btn" data-page="limits">◌ <span>Лимиты</span></button>
+      <button class="nav-btn" data-page="deposit">＋ <span>Пополнение</span></button>
+      <button class="nav-btn" data-page="settings">⚙ <span>Настройки</span></button>
+    </aside>
+
+    <section class="content">
+      <div id="page-dashboard" class="page active">
+        <div class="page-head">
+          <div><h1 class="page-title">Панель управления</h1><p class="page-sub">Состояние процессинга в реальном времени</p></div>
+          <span class="badge badge-green">● Система активна</span>
+        </div>
+        <div class="grid grid-4">
+          <div class="card"><div class="stat-label">Баланс</div><div class="stat-value" id="balance">$0.00</div><div class="stat-note">Доступно сейчас</div></div>
+          <div class="card"><div class="stat-label">Депозит</div><div class="stat-value" id="deposit">$0.00</div><div class="stat-note">Обеспечение</div></div>
+          <div class="card"><div class="stat-label">Операции</div><div class="stat-value" id="deals">0</div><div class="stat-note">Всего обработано</div></div>
+          <div class="card"><div class="stat-label">Ставка</div><div class="rate-list">
+              <div><span>1000–3000</span><b>17%</b></div>
+              <div><span>3000–5000</span><b>15%</b></div>
+              <div><span>5000–10000</span><b>13%</b></div>
+              <div><span>10000–25000</span><b>11%</b></div>
+            </div>
+            <div class="stat-note">Тариф по сумме операции</div></div>
+        </div>
+
+        <div style="height:16px"></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3 class="card-title">Оборот</h3>
+            <div class="tabs">
+              <button class="tab active" data-period="week">Неделя</button>
+              <button class="tab" data-period="month">Месяц</button>
+              <button class="tab" data-period="all">Всё время</button>
+            </div>
+            <div style="font-size:32px;font-weight:800;margin-top:20px" id="turnover">$0.00</div>
+            <div class="muted" style="font-size:12px;margin-top:5px">Общий оборот выбранного периода</div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Быстрые действия</h3>
+            <div class="actions">
+              <button class="btn btn-secondary" data-go="deposit">＋ Пополнение</button>
+              <button class="btn btn-secondary" data-go="requisites">▣ Добавить реквизиты</button>
+              <button class="btn btn-secondary" data-go="limits">◌ Настроить лимиты</button>
+            </div>
+            
+          </div>
+        </div>
+      </div>
+
+      <div id="page-transactions" class="page">
+        <div class="page-head"><div><h1 class="page-title">Операции</h1><p class="page-sub">История транзакций вашего аккаунта</p></div></div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table"><thead><tr><th>Дата</th><th>Тип</th><th>Сумма</th><th>Статус</th><th>ID</th></tr></thead><tbody id="transactions-body"></tbody></table>
+          </div>
+          <div id="transactions-empty" class="empty">Операций пока нет.</div>
+        </div>
+      </div>
+
+      <div id="page-requisites" class="page">
+        <div class="page-head"><div><h1 class="page-title">Реквизиты</h1><p class="page-sub">Управление реквизитами для операций</p></div><button class="btn btn-primary" style="width:auto" data-go="add-requisite">＋ Добавить</button></div>
+        <div id="requisites-list"></div>
+        <div id="requisites-empty" class="card empty">Реквизиты ещё не добавлены.</div>
+      </div>
+
+      <div id="page-add-requisite" class="page">
+        <div class="page-head"><div><h1 class="page-title">Добавить реквизит</h1><p class="page-sub">Сохраните реквизит в вашем процессинговом профиле</p></div></div>
+        <div class="card form-card">
+          <div class="step-badge">01 / РЕКВИЗИТ</div>
+          <div id="req-error" class="error"></div><div id="req-success" class="success"></div>
+
+          <div class="field">
+            <label>Выбрать банк</label>
+            <input id="req-bank" placeholder="Например: Т-Банк, Сбербанк, Альфа-Банк">
+          </div>
+
+          <div class="field">
+            <label>Карта / СБП</label>
+            <select id="req-type">
+              <option value="Карта">Банковская карта</option>
+              <option value="СБП">СБП</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Номер карты / СБП</label>
+            <input id="req-number" inputmode="numeric" placeholder="Введите номер карты или СБП">
+          </div>
+
+          <div class="field">
+            <label>ФИО</label>
+            <input id="req-name" placeholder="Иванов Иван Иванович">
+          </div>
+
+          <div class="limits-panel">
+            <div class="step-badge">02 / ЛИМИТЫ</div>
+            <div class="grid grid-2">
+              <div class="field"><label>Сумма от</label><input id="req-min" type="number" min="0" step="1" placeholder="1000"></div>
+              <div class="field"><label>Сумма до</label><input id="req-max" type="number" min="0" step="1" placeholder="5000"></div>
+              <div class="field"><label>Общая сумма</label><input id="req-total" type="number" min="0" step="1" placeholder="30000"></div>
+              <div class="field"><label>Интервал между сделками</label><input id="req-interval" type="number" min="0" step="1" placeholder="60"><small class="field-hint">минут</small></div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-secondary" data-go="requisites">Отмена</button>
+            <button class="btn btn-primary" id="req-save" style="width:auto">Сохранить реквизит</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-limits" class="page">
+        <div class="page-head"><div><h1 class="page-title">Лимиты</h1><p class="page-sub">Настройка операционных ограничений</p></div></div>
+        <div class="card form-card">
+          <div class="step-badge">ОБЩИЕ ЛИМИТЫ</div>
+          <div id="limits-error" class="error"></div><div id="limits-success" class="success"></div>
+          <div class="grid grid-2">
+            <div class="field"><label>Сумма от, USDT</label><input id="limit-min" type="number" min="0" step="1"></div>
+            <div class="field"><label>Сумма до, USDT</label><input id="limit-max" type="number" min="0" step="1"></div>
+            <div class="field"><label>Общая сумма, USDT</label><input id="limit-total" type="number" min="0" step="1"></div>
+            <div class="field"><label>Интервал между сделками, минут</label><input id="limit-interval" type="number" min="0" step="1"></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" id="limits-save" style="width:auto">Сохранить лимиты</button></div>
+        </div>
+      </div>
+
+      <div id="page-deposit" class="page">
+        <div class="page-head"><div><h1 class="page-title">Пополнение</h1><p class="page-sub">Создание заявки на пополнение депозита</p></div></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3 class="card-title">Сумма</h3>
+            <div id="deposit-error" class="error"></div>
+            <div class="field"><label>Сумма, USDT</label><input id="deposit-amount" type="number" min="1" step="0.01" placeholder="1000"></div>
+            <button class="btn btn-primary" id="deposit-create">Создать заявку</button>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Статус</h3>
+            <div class="kpi"><span>Минимальный депозит</span><strong>1 USDT</strong></div>
+            <div class="kpi"><span>Активный депозит</span><strong id="deposit-side">$0.00</strong></div>
+            
+          </div>
+        </div>
+      </div>
+
+      <div id="page-settings" class="page">
+        <div class="page-head"><div><h1 class="page-title">Настройки</h1><p class="page-sub">Профиль и параметры аккаунта</p></div></div>
+        <div class="card">
+          <div class="kpi"><span>Логин</span><strong id="settings-username">—</strong></div>
+          <div class="kpi"><span>Email Firebase</span><strong id="settings-email">—</strong></div>
+          <div class="kpi"><span>Тариф</span><strong>17% / 15% / 13% / 11%</strong></div>
+          <div class="kpi"><span>Статус</span><span class="badge badge-green">Активен</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom">
+    <button data-page="dashboard" class="active">⌂<br>Главная</button>
+    <button data-page="transactions">⇄<br>Операции</button>
+    <button data-page="requisites">▣<br>Реквизиты</button>
+    <button data-page="limits">◌<br>Лимиты</button>
+    <button data-page="deposit">＋<br>Депозит</button>
+  </nav>
+</section>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={
+  apiKey:"AIzaSyCWwmvaAIy8R_CtOAPZ23Hd_n8ievt1c8E",
+  authDomain:"forapay.firebaseapp.com",
+  projectId:"forapay",
+  storageBucket:"forapay.firebasestorage.app",
+  messagingSenderId:"157942982762",
+  appId:"1:157942982762:web:ce79795cc03bd222404213"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth();
+const db=firebase.firestore();
+
+let profile=null, unsubscribeProfile=null, unsubscribeTx=null;
+let period='week';
+
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+
+function emailForLogin(v){return v.trim().toLowerCase()+"@forapay-app.local"}
+
+function error(id,msg){$(id).textContent=msg;$(id).style.display='block'}
+function success(id,msg){$(id).textContent=msg;$(id).style.display='block'}
+
+function showAuth(){
+  $("loader").classList.add("hidden");
+  $("auth").classList.remove("hidden");
+  $("app").classList.add("hidden");
+}
+function showApp(){
+  $("loader").classList.add("hidden");
+  $("auth").classList.add("hidden");
+  $("app").classList.remove("hidden");
+}
+
+function go(page){
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+  const p=$("page-"+page);
+  if(p)p.classList.add("active");
+
+  document.querySelectorAll(".nav-btn,[data-page]").forEach(x=>{
+    if(x.dataset.page)x.classList.toggle("active",x.dataset.page===page);
+  });
+
+  if(page==="limits")fillLimits();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function register(){
+  document.querySelectorAll(".error").forEach(x=>x.style.display="none");
+  const u=$("reg-username").value.trim().toLowerCase();
+  const p=$("reg-password").value;
+  const p2=$("reg-password2").value;
+
+  if(!/^[a-z0-9._-]{3,32}$/.test(u))return error("register-error","Логин: 3–32 символа, латиница, цифры, . _ -");
+  if(p.length<6)return error("register-error","Пароль минимум 6 символов");
+  if(p!==p2)return error("register-error","Пароли не совпадают");
+
+  try{
+    const cred=await auth.createUserWithEmailAndPassword(emailForLogin(u),p);
+    await db.collection("users").doc(cred.user.uid).set({
+      username:u,balance:0,deposit:0,rate:0,deals:0,
+      turnover:{week:0,month:0,all:0},
+      requisites:[],
+      limits:{min:0,max:0,total:0,interval:0},
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }catch(e){
+    error("register-error",e.code==="auth/email-already-in-use"?"Такой логин уже существует":e.message);
+  }
+}
+
+async function login(){
+  $("login-error").style.display="none";
+  const u=$("login-username").value.trim();
+  const p=$("login-password").value;
+  if(!u||!p)return error("login-error","Введите логин и пароль");
+  try{await auth.signInWithEmailAndPassword(emailForLogin(u),p)}
+  catch(e){error("login-error","Неверный логин или пароль")}
+}
+
+async function logout(){await auth.signOut()}
+
+function renderProfile(){
+  const u=profile||{};
+  $("top-username").textContent=u.username||"Пользователь";
+  $("top-email").textContent=auth.currentUser?.email||"";
+  $("avatar").textContent=(u.username||"U").slice(0,1).toUpperCase();
+
+  $("balance").textContent="$"+Number(u.balance||0).toFixed(2);
+  $("deposit").textContent="$"+Number(u.deposit||0).toFixed(2);
+  $("deposit-side").textContent="$"+Number(u.deposit||0).toFixed(2);
+  $("deals").textContent=Number(u.deals||0);
+  $("rate").textContent=Number(u.rate||0)+"%";
+
+  $("settings-username").textContent=u.username||"—";
+  $("settings-email").textContent=auth.currentUser?.email||"—";
+  $("settings-rate").textContent=Number(u.rate||0)+"%";
+
+  renderTurnover();
+  renderRequisites();
+  fillLimits();
+}
+
+function renderTurnover(){
+  const t=profile?.turnover||{};
+  $("turnover").textContent="$"+Number(t[period]||0).toFixed(2);
+  document.querySelectorAll("[data-period]").forEach(x=>x.classList.toggle("active",x.dataset.period===period));
+}
+
+function renderRequisites(){
+  const arr=Array.isArray(profile?.requisites)?profile.requisites:[];
+  $("requisites-list").innerHTML=arr.map((r,i)=>`
+    <div class="card requisite">
+      <div class="requisite-main">
+        <div class="requisite-type">${esc(r.bank||"Банк")} · ${esc(r.type)}</div>
+        <div class="requisite-number">${esc(r.number)}</div>
+        <div class="requisite-name">${esc(r.name)}</div>
+        <div class="requisite-name">Лимит: ${Number(r.limits?.min||0)}–${Number(r.limits?.max||0)} USDT · Общий: ${Number(r.limits?.total||0)} · Интервал: ${Number(r.limits?.interval||0)} мин.</div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-secondary" onclick="editRequisite(${i})">Изменить</button>
+        <button class="btn btn-danger" onclick="deleteRequisite(${i})">Удалить</button>
+      </div>
+    </div>`).join("");
+  $("requisites-empty").classList.toggle("hidden",arr.length>0);
+}
+
+async function saveProfilePatch(patch){
+  if(!auth.currentUser)return;
+  await db.collection("users").doc(auth.currentUser.uid).set(patch,{merge:true});
+}
+
+async function addRequisite(){
+  $("req-error").style.display="none";
+  const bank=$("req-bank").value.trim();
+  const type=$("req-type").value;
+  const number=$("req-number").value.trim();
+  const name=$("req-name").value.trim();
+  const min=Number($("req-min").value), max=Number($("req-max").value);
+  const total=Number($("req-total").value), interval=Number($("req-interval").value);
+
+  if(!bank||!number||!name)return error("req-error","Заполните банк, номер карты/СБП и ФИО");
+  if(!Number.isFinite(min)||!Number.isFinite(max)||!Number.isFinite(total)||!Number.isFinite(interval)||
+     min<0||max<=0||total<=0||interval<0||min>max)
+    return error("req-error","Проверьте лимиты и интервал");
+
+  const arr=[...(profile?.requisites||[])];
+  arr.push({bank,type,number,name,limits:{min,max,total,interval}});
+  try{
+    await saveProfilePatch({requisites:arr});
+    ["req-bank","req-number","req-name","req-min","req-max","req-total","req-interval"].forEach(id=>$(id).value="");
+    success("req-success","Реквизит сохранён");
+    setTimeout(()=>go("requisites"),500);
+  }catch(e){error("req-error",e.message)}
+}
+
+async function editRequisite(i){
+  const arr=[...(profile?.requisites||[])];const r=arr[i];if(!r)return;
+  const bank=prompt("Банк:",r.bank||"");if(bank===null)return;
+  const type=prompt("Карта или СБП:",r.type||"Карта");if(type===null)return;
+  const number=prompt("Номер карты / СБП:",r.number||"");if(number===null)return;
+  const name=prompt("ФИО:",r.name||"");if(name===null)return;
+  const min=Number(prompt("Сумма от:",r.limits?.min||0));
+  const max=Number(prompt("Сумма до:",r.limits?.max||0));
+  const total=Number(prompt("Общая сумма:",r.limits?.total||0));
+  const interval=Number(prompt("Интервал между сделками, минут:",r.limits?.interval||0));
+  if(!bank||!number||!name||!Number.isFinite(min)||!Number.isFinite(max)||!Number.isFinite(total)||!Number.isFinite(interval)||min>max)return;
+  arr[i]={bank,type,number,name,limits:{min,max,total,interval}};
+  try{await saveProfilePatch({requisites:arr})}catch(e){alert(e.message)}
+}
+
+async function deleteRequisite(i){
+  if(!confirm("Удалить реквизит?"))return;
+  const arr=[...(profile?.requisites||[])];arr.splice(i,1);
+  try{await saveProfilePatch({requisites:arr})}catch(e){alert(e.message)}
+}
+
+function fillLimits(){
+  const l=profile?.limits||{};
+  $("limit-min").value=l.min??"";
+  $("limit-max").value=l.max??"";
+  $("limit-total").value=l.total??"";
+  $("limit-interval").value=l.interval??"";
+}
+
+async function saveLimits(){
+  $("limits-error").style.display="none";
+  const min=Number($("limit-min").value),max=Number($("limit-max").value),total=Number($("limit-total").value),interval=Number($("limit-interval").value);
+  if(!Number.isFinite(min)||!Number.isFinite(max)||!Number.isFinite(total)||!Number.isFinite(interval)||min<0||max<=0||total<=0||interval<0||min>max)
+    return error("limits-error","Проверьте значения лимитов");
+  try{
+    await saveProfilePatch({limits:{min,max,total,interval}});
+    success("limits-success","Лимиты сохранены");
+  }catch(e){error("limits-error",e.message)}
+}
+
+async function createDeposit(){
+  $("deposit-error").style.display="none";
+  const amount=Number($("deposit-amount").value);
+  if(!Number.isFinite(amount)||amount<=0)return error("deposit-error","Введите сумму больше 0");
+  try{
+    const ref=await db.collection("users").doc(auth.currentUser.uid).collection("transactions").add({
+      type:"deposit_request",amount,status:"pending",network:"TRC-20",
+      address:"TLLTyPBQhz4GnuK1o4rhS1TE4JQ7YPiAc4",
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    await db.collection("users").doc(auth.currentUser.uid).collection("depositRequests").doc(ref.id).set({
+      amount,status:"pending",network:"TRC-20",
+      address:"TLLTyPBQhz4GnuK1o4rhS1TE4JQ7YPiAc4",
+      transactionId:ref.id,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    $("deposit-amount").value="";
+    alert("Заявка на пополнение создана.");
+    go("transactions");
+  }catch(e){error("deposit-error",e.message)}
+}
+
+function renderTransactions(){
+  if(!auth.currentUser)return;
+  if(unsubscribeTx)unsubscribeTx();
+  unsubscribeTx=db.collection("users").doc(auth.currentUser.uid).collection("transactions")
+    .orderBy("createdAt","desc").limit(50)
+    .onSnapshot(s=>{
+      const rows=s.docs.map(d=>({id:d.id,...d.data()}));
+      $("transactions-empty").classList.toggle("hidden",rows.length>0);
+      $("transactions-body").innerHTML=rows.map(x=>{
+        const date=x.createdAt?.toDate?x.createdAt.toDate().toLocaleString("ru-RU"):"—";
+        const status=x.status==="completed"?"Выполнено":x.status==="pending"?"Ожидает":"Отклонено";
+        const cls=x.status==="completed"?"badge-green":x.status==="pending"?"badge-yellow":"badge-red";
+        return `<tr><td>${esc(date)}</td><td>${esc(x.type||"—")}</td><td>${Number(x.amount||0).toFixed(2)} USDT</td><td><span class="badge ${cls}">${status}</span></td><td>${esc(x.id.slice(0,12))}</td></tr>`;
+      }).join("");
+    },e=>console.error(e));
+}
+
+document.querySelectorAll(".nav-btn,.bottom button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+document.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.period;renderTurnover()}));
+
+$("login-btn").onclick=login;
+$("register-btn").onclick=register;
+$("logout-btn").onclick=logout;
+$("req-save").onclick=addRequisite;
+$("limits-save").onclick=saveLimits;
+$("deposit-create").onclick=createDeposit;
+$("copy-address").onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText($("deposit-address").textContent.trim());
+    $("copy-address").textContent="Адрес скопирован";
+    setTimeout(()=>$("copy-address").textContent="Копировать адрес",1400);
+  }catch(e){alert("Не удалось скопировать адрес")}
+};
+$("show-register").onclick=()=>{$("login-box").classList.add("hidden");$("register-box").classList.remove("hidden")};
+$("show-login").onclick=()=>{$("register-box").classList.add("hidden");$("login-box").classList.remove("hidden")};
+
+auth.onAuthStateChanged(user=>{
+  if(unsubscribeProfile){unsubscribeProfile();unsubscribeProfile=null}
+  if(unsubscribeTx){unsubscribeTx();unsubscribeTx=null}
+
+  if(!user){showAuth();return}
+
+  showApp();
+
+  unsubscribeProfile=db.collection("users").doc(user.uid).onSnapshot(doc=>{
+    if(!doc.exists){
+      db.collection("users").doc(user.uid).set({
+        username:(user.email||"user").split("@")[0],
+        balance:0,deposit:0,rate:0,deals:0,
+        turnover:{week:0,month:0,all:0},
+        requisites:[],limits:{min:0,max:0,total:0,interval:0}
+      },{merge:true});
+      return;
+    }
+    profile={id:doc.id,...doc.data()};
+    renderProfile();
+    renderTransactions();
+  },e=>console.error("Firestore:",e));
+
+  $("loader").classList.add("hidden");
+});
+</script>
+</body>
+</html>
